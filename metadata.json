@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Just Designer",
+  "description": "An elegant, high-fidelity e-commerce storefront and backend catalog manager for retail automation solutions, POS hardware, scanners, and thermal printers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
