@@ -19,6 +19,8 @@ import {
   TrendingDown,
   ExternalLink,
   Search,
+  Lock,
+  KeyRound,
 } from 'lucide-react';
 
 interface AdminPanelProps {
@@ -27,6 +29,9 @@ interface AdminPanelProps {
   orders: Order[];
   setOrders: (orders: Order[]) => void;
   onResetCatalog: () => void;
+  onLogout: () => void;
+  adminPassword?: string;
+  onChangePassword?: (newPass: string) => void;
 }
 
 export default function AdminPanel({
@@ -35,8 +40,18 @@ export default function AdminPanel({
   orders,
   setOrders,
   onResetCatalog,
+  onLogout,
+  adminPassword,
+  onChangePassword,
 }: AdminPanelProps) {
   const [activeSubTab, setActiveSubTab] = useState<'inventory' | 'orders' | 'analytics'>('inventory');
+  
+  // Security change password state
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [changePasswordError, setChangePasswordError] = useState('');
+  const [changePasswordSuccess, setChangePasswordSuccess] = useState(false);
   
   // Search & Filters in Admin
   const [searchQuery, setSearchQuery] = useState('');
@@ -334,6 +349,30 @@ export default function AdminPanel({
             title="Reset Catalog to Defaults"
           >
             <RotateCcw className="w-4.5 h-4.5" />
+          </button>
+
+          <button
+            onClick={() => {
+              setNewPasswordInput('');
+              setConfirmPasswordInput('');
+              setChangePasswordError('');
+              setChangePasswordSuccess(false);
+              setShowChangePasswordModal(true);
+            }}
+            className="px-4 py-2.5 bg-white hover:bg-gray-50 text-slate-900 rounded-none text-xs font-bold uppercase tracking-widest flex items-center space-x-2 border border-gray-200 cursor-pointer shadow-xs transition-all"
+            title="Change Administrative Passkey"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Passkey</span>
+          </button>
+
+          <button
+            onClick={onLogout}
+            className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-none text-xs font-bold uppercase tracking-widest flex items-center space-x-2 border border-rose-600 cursor-pointer shadow-xs transition-all"
+            title="Securely Lock Back-Office Portal"
+          >
+            <Lock className="w-4 h-4" />
+            <span>Lock Hub</span>
           </button>
         </div>
       </div>
@@ -928,6 +967,133 @@ export default function AdminPanel({
                 <div>[2026-07-01 09:42:01] <span className="text-amber-500">[WARN]</span> Inventory stock check triggered. {lowStockItems.length} products below standard threshold (10 units).</div>
               )}
               <div>[2026-07-01 09:42:30] <span className="text-cyan-500">[SYSTEM]</span> SSL Certificate verified. All checkout routes fully encrypted. Ready.</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {showChangePasswordModal && (
+        <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-gray-200 shadow-2xl rounded-none w-full max-w-md overflow-hidden animate-fadeIn">
+            {/* Header */}
+            <div className="bg-slate-950 text-white p-6 relative">
+              <button
+                onClick={() => setShowChangePasswordModal(false)}
+                className="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <h3 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-slate-300" />
+                <span>Change Administrative Passkey</span>
+              </h3>
+              <p className="text-slate-400 text-[10px] uppercase tracking-widest mt-1 font-bold">
+                Security Settings
+              </p>
+            </div>
+
+            {/* Form Content */}
+            <div className="p-6">
+              {changePasswordSuccess ? (
+                <div className="text-center py-6">
+                  <div className="w-12 h-12 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-none flex items-center justify-center mx-auto mb-4">
+                    <Check className="w-6 h-6" />
+                  </div>
+                  <h4 className="text-sm font-bold text-slate-900 uppercase tracking-tight">Passkey Changed Successfully</h4>
+                  <p className="text-xs text-gray-500 font-light mt-1.5 leading-relaxed">
+                    The administrative gate is now secured with your new passkey. Please memorize it to avoid being locked out.
+                  </p>
+                  <button
+                    onClick={() => setShowChangePasswordModal(false)}
+                    className="mt-6 px-6 py-2.5 bg-slate-950 hover:bg-slate-800 text-white rounded-none text-xs font-bold uppercase tracking-widest cursor-pointer transition-all"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setChangePasswordError('');
+
+                    if (!newPasswordInput.trim()) {
+                      setChangePasswordError('Password cannot be empty.');
+                      return;
+                    }
+
+                    if (newPasswordInput !== confirmPasswordInput) {
+                      setChangePasswordError('Passwords do not match.');
+                      return;
+                    }
+
+                    if (onChangePassword) {
+                      onChangePassword(newPasswordInput.trim());
+                      setChangePasswordSuccess(true);
+                    } else {
+                      setChangePasswordError('An unexpected authentication system error occurred.');
+                    }
+                  }}
+                  className="space-y-4"
+                >
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">
+                      New Passkey
+                    </label>
+                    <input
+                      type="password"
+                      value={newPasswordInput}
+                      onChange={(e) => {
+                        setNewPasswordInput(e.target.value);
+                        if (changePasswordError) setChangePasswordError('');
+                      }}
+                      placeholder="Enter new passkey"
+                      className="block w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-none text-slate-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white text-xs font-mono"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">
+                      Confirm New Passkey
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmPasswordInput}
+                      onChange={(e) => {
+                        setConfirmPasswordInput(e.target.value);
+                        if (changePasswordError) setChangePasswordError('');
+                      }}
+                      placeholder="Confirm new passkey"
+                      className="block w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-none text-slate-900 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:bg-white text-xs font-mono"
+                      required
+                    />
+                  </div>
+
+                  {changePasswordError && (
+                    <div className="text-rose-600 text-xs font-medium flex items-center gap-1.5 mt-2">
+                      <span className="w-1.5 h-1.5 bg-rose-600 rounded-full animate-pulse" />
+                      <span>{changePasswordError}</span>
+                    </div>
+                  )}
+
+                  <div className="pt-4 flex justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowChangePasswordModal(false)}
+                      className="px-4 py-2 text-gray-500 hover:text-slate-900 text-xs font-bold uppercase tracking-widest border border-transparent rounded-none cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-widest rounded-none border border-slate-950 cursor-pointer shadow-xs transition-all"
+                    >
+                      Save Passkey
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </div>

@@ -6,6 +6,7 @@ import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import AdminPanel from './components/AdminPanel';
+import AdminLoginForm from './components/AdminLoginForm';
 import Footer from './components/Footer';
 import { motion, AnimatePresence } from 'motion/react';
 import { Cpu, ShieldCheck, HelpCircle, Truck, Sparkles, Filter, ArrowRight, Tag, Info } from 'lucide-react';
@@ -48,6 +49,14 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   
+  // Admin authentication states
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
+    return sessionStorage.getItem('retail_automation_admin_auth') === 'true';
+  });
+  const [adminPassword, setAdminPassword] = useState<string>(() => {
+    return localStorage.getItem('retail_automation_admin_password') || 'admin';
+  });
+  
   // UI states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -56,6 +65,23 @@ export default function App() {
   
   // Notification banner state
   const [showNotification, setShowNotification] = useState(true);
+
+  // Auth Handlers
+  const handleLoginSuccess = () => {
+    setIsAdminAuthenticated(true);
+    sessionStorage.setItem('retail_automation_admin_auth', 'true');
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdminAuthenticated(false);
+    sessionStorage.removeItem('retail_automation_admin_auth');
+    setActiveTab('storefront');
+  };
+
+  const handleChangePassword = (newPass: string) => {
+    setAdminPassword(newPass);
+    localStorage.setItem('retail_automation_admin_password', newPass);
+  };
 
   // Load initial data
   useEffect(() => {
@@ -397,6 +423,12 @@ export default function App() {
               )}
             </div>
           </div>
+        ) : !isAdminAuthenticated ? (
+          /* Render administrative passkey gate */
+          <AdminLoginForm
+            adminPassword={adminPassword}
+            onLoginSuccess={handleLoginSuccess}
+          />
         ) : (
           /* Render fully operational Admin database panel */
           <AdminPanel
@@ -405,6 +437,9 @@ export default function App() {
             orders={orders}
             setOrders={handleSetOrders}
             onResetCatalog={handleResetCatalog}
+            onLogout={handleAdminLogout}
+            adminPassword={adminPassword}
+            onChangePassword={handleChangePassword}
           />
         )}
       </main>
